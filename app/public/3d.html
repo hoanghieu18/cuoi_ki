@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nhà kính · Bản sao số</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/redesign.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+  <script type="module" src="/dashboard.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Nhà kính IoT, trang tổng quan">
+      <span>
+        <strong>Nhà kính IoT</strong>
+        <small>GIÁM SÁT &amp; ĐIỀU KHIỂN</small>
+      </span>
+    </a>
+    <nav aria-label="Điều hướng">
+      <a id="navOverview" href="/">Tổng quan</a>
+      <a id="navTwin" href="/3d.html">Bản sao số</a>
+      <span id="who" class="pill">Đang kiểm tra đăng nhập…</span>
+      <button id="logout" class="ghost">Đăng xuất</button>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <div class="page-heading">
+      <div>
+        <span class="eyebrow">Không gian vận hành</span>
+        <h1>Điều hành nhà kính</h1>
+        <p>Cảm biến, thiết bị và mô hình trong một góc nhìn.</p>
+        <p id="perm" class="hint">Đang kiểm tra quyền…</p>
+      </div>
+      <div class="device-select">
+        <label for="dev">Thiết bị đang xem</label>
+        <select id="dev"><option value="">Đang kết nối…</option></select>
+      </div>
+    </div>
+
+    <section id="connection" class="connection muted" aria-label="Tình trạng kết nối">
+      <span class="status-orb" aria-hidden="true"></span>
+      <div>
+        <strong id="connectionTitle">Đang kết nối ứng dụng</strong>
+        <p id="connectionDetail">Chờ dữ liệu từ MQTT…</p>
+      </div>
+      <div class="status-group">
+        <span id="broker" class="pill">MQTT: đang chờ</span>
+        <span id="online" class="pill">ESP32: đang chờ</span>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <div class="dashboard" id="panel">
+        <section class="metrics" aria-label="Thông số chính">
+          <article class="card metric">
+            <div class="metric-label">Nhiệt độ <span class="metric-icon" aria-hidden="true">°</span></div>
+            <div class="metric-value"><span id="t">--</span> <small>°C</small></div>
+            <p id="sensorState">Chờ cảm biến</p>
+          </article>
+          <article class="card metric humidity">
+            <div class="metric-label">Độ ẩm <span class="metric-icon" aria-hidden="true">≈</span></div>
+            <div class="metric-value"><span id="h">--</span> <small>%</small></div>
+            <p id="freshness">Chưa có dữ liệu</p>
+          </article>
+          <article class="card metric pump-metric">
+            <div class="metric-label">Máy bơm <span class="metric-icon" aria-hidden="true">↻</span></div>
+            <div id="pumpMetric" class="metric-value">--</div>
+            <p id="pumpMetricInfo">Chờ trạng thái</p>
+          </article>
+        </section>
+
+        <section class="card" aria-labelledby="chartTitle">
+          <div class="section-head">
+            <div>
+              <h2 id="chartTitle">Diễn biến môi trường</h2>
+              <p>30 phút gần nhất</p>
+            </div>
+            <div class="legend">
+              <span>Nhiệt độ · °C</span>
+              <span>Độ ẩm · %</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart" role="img" aria-label="Biểu đồ nhiệt độ và độ ẩm trong 30 phút gần nhất"></canvas>
+          </div>
+          <div class="chart-footer">
+            <span id="meta">Chưa nhận được telemetry</span>
+            <span>Tải CSV hôm nay<a id="csvT" aria-disabled="true">Cảm biến ↓</a><a id="csvE" aria-disabled="true">Sự kiện ↓</a></span>
+          </div>
+        </section>
+
+        <div class="controls-grid">
+          <section class="card" aria-labelledby="pumpTitle">
+            <div class="section-head">
+              <div>
+                <h2 id="pumpTitle">Điều khiển máy bơm</h2>
+                <p>Thao tác với thiết bị thật</p>
+              </div>
+            </div>
+            <div class="pump-summary">
+              <span id="pst" class="st">--</span>
+              <span id="pinfo" class="mut"></span>
+            </div>
+            <p id="pmsg" class="mut">Chờ dữ liệu từ thiết bị.</p>
+            <div class="actions">
+              <button id="pStart" class="primary" data-control="start" disabled>Chạy bơm</button>
+              <button id="pStop" class="danger" data-control="stopPump" disabled>Dừng bơm</button>
+            </div>
+            <p id="pumpHint" class="hint">Điều khiển chỉ khả dụng khi dữ liệu mới và thiết bị trực tuyến.</p>
+            <details class="settings">
+              <summary>Cấu hình công suất &amp; thời gian</summary>
+              <div class="field-grid">
+                <label for="duty">Công suất (%)<input id="duty" type="number" min="1" max="100" step="1" data-control data-perm="configure" disabled></label>
+                <label for="lim">Chạy tối đa (s)<input id="lim" type="number" min="3" max="300" step="1" data-control data-perm="configure" disabled></label>
+                <label for="cd">Nghỉ (s)<input id="cd" type="number" min="0" max="600" step="1" data-control data-perm="configure" disabled></label>
+              </div>
+              <button id="cfgSet" class="full" style="margin-top:10px" data-control data-perm="configure" disabled>Lưu cấu hình bơm</button>
+            </details>
+          </section>
+
+          <section class="card" aria-labelledby="lightsTitle">
+            <div class="section-head">
+              <div>
+                <h2 id="lightsTitle">Đèn &amp; tự động hóa</h2>
+                <p id="autoHint">Điều khiển riêng từng đèn</p>
+              </div>
+            </div>
+            <div class="toggle-row">
+              <span>LED đỏ</span>
+              <button data-k="ledR" data-control="ledR" aria-label="Bật tắt LED đỏ" aria-pressed="false" disabled>--</button>
+            </div>
+            <div class="toggle-row">
+              <span>LED xanh</span>
+              <button data-k="ledG" data-control="ledG" aria-label="Bật tắt LED xanh" aria-pressed="false" disabled>--</button>
+            </div>
+            <div class="toggle-row">
+              <span>Dải LED</span>
+              <div class="segmented" role="group" aria-label="Chế độ dải LED">
+                <button data-arr="0" data-control disabled>Tắt</button>
+                <button data-arr="1" data-control disabled>Bật</button>
+                <button data-arr="2" data-control disabled>Nháy</button>
+              </div>
+            </div>
+            <div class="toggle-row">
+              <span>Tự động tại ESP32 (LED đỏ/xanh)</span>
+              <button data-k="auto" data-control data-perm="configure" aria-label="Bật tắt tự động tại ESP32" aria-pressed="false" disabled>--</button>
+            </div>
+            <div class="threshold">
+              <label for="th">Ngưỡng (°C)</label>
+              <input id="th" type="number" min="0" max="50" step="0.5" data-control data-perm="configure" disabled>
+              <button id="thSet" data-control data-perm="configure" disabled>Áp dụng</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="controls-grid">
+          <section class="card" aria-labelledby="ruleTitle">
+            <div class="section-head">
+              <div>
+                <h2 id="ruleTitle">Luật tự động &amp; khóa an toàn</h2>
+                <p id="ruleInfo">Luật thông gió chạy trên dịch vụ</p>
+              </div>
+              <span id="modeBadge" class="badge">--</span>
+            </div>
+            <div class="toggle-row">
+              <span>Chế độ luật</span>
+              <div class="segmented" role="group" aria-label="Chế độ luật tự động">
+                <button id="modeManual" data-control="mode" disabled>Thủ công</button>
+                <button id="modeAuto" data-control="mode" disabled>Tự động</button>
+              </div>
+            </div>
+            <p id="fanInfo" class="hint">LED xanh giả lập quạt thông gió.</p>
+            <div class="toggle-row">
+              <span>Khóa an toàn tại ESP32</span>
+              <div class="actions">
+                <button id="lockOn" class="danger" data-control="lockOn" disabled>Khóa</button>
+                <button id="lockOff" data-control="lockOff" data-perm="configure" disabled>Mở khóa</button>
+              </div>
+            </div>
+            <p id="lockInfo" class="hint">Khóa: dừng bơm, tắt tải do luật bật, ESP32 từ chối lệnh tự động. Chỉ quản trị được mở khóa.</p>
+            <details class="settings">
+              <summary>Nhật ký quyết định của luật</summary>
+              <ul id="ruleLog" class="event-list"><li class="empty">Chưa có.</li></ul>
+            </details>
+          </section>
+
+          <section class="card" aria-labelledby="cmdTitle">
+            <div class="section-head">
+              <div>
+                <h2 id="cmdTitle">Lệnh gần đây</h2>
+                <p>Chỉ "đã xác nhận" khi ESP32 gửi ack đúng mã lệnh</p>
+              </div>
+            </div>
+            <ul id="cmds" class="event-list cmd-list"><li class="empty">Chưa có lệnh.</li></ul>
+          </section>
+        </div>
+
+        <p id="sent" class="command-feedback" role="status" aria-live="polite"></p>
+
+        <section class="card" aria-labelledby="eventsTitle">
+          <div class="section-head">
+            <div>
+              <h2 id="eventsTitle">Nhật ký hoạt động</h2>
+              <p>Sự kiện của thiết bị đang chọn</p>
+            </div>
+            <span id="eventCount" class="badge">0 sự kiện</span>
+          </div>
+          <ul id="events" class="event-list"><li class="empty">Chưa có sự kiện.</li></ul>
+        </section>
+      </div>
+
+      <aside class="twin-column" aria-labelledby="twinTitle">
+        <section class="card twin-card">
+          <div class="section-head">
+            <div>
+              <h2 id="twinTitle">Bản sao số 3D</h2>
+              <p>Quan sát nhà kính và từng bộ phận</p>
+            </div>
+            <span class="badge">CHỈ QUAN SÁT</span>
+          </div>
+          <div class="viewport">
+            <div id="view" aria-label="Mô hình 3D nhà kính"></div>
+            <div id="loading">Đang tải mô hình 3D…</div>
+            <div id="viewState" class="view-state">Chờ dữ liệu từ thiết bị</div>
+          </div>
+          <div id="views" role="group" aria-label="Góc nhìn mô hình">
+            <button data-cam="iso">Phối cảnh</button>
+            <button data-cam="front">Trước</button>
+            <button data-cam="top">Trên</button>
+            <button data-cam="right">Phải</button>
+          </div>
+          <p class="twin-help">Kéo để xoay · cuộn để phóng to.<br>Bấm bộ phận để xem thông tin, không gửi lệnh.</p>
+          <div class="inspection" aria-live="polite">
+            <strong id="inspectTitle">Khám phá mô hình</strong>
+            <p id="inspectText">Chọn nhãn hoặc bộ phận. Các nút điều khiển thiết bị nằm trong dashboard.</p>
+            <p id="pick"></p>
+          </div>
+          <div class="twin-details">
+            <div>
+              <div class="section-head">
+                <h2>Bình nước</h2>
+                <span class="badge">MÔ PHỎNG</span>
+              </div>
+              <div class="row">
+                <div class="bar"><i id="wBar"></i></div>
+                <b id="wPct">--</b>
+              </div>
+              <p id="wMsg" class="hint">Chưa có cảm biến mực nước. Không dùng để quyết định tưới.</p>
+            </div>
+            <details class="settings">
+              <summary>Âm thanh thiết bị · Buzzer</summary>
+              <p class="hint">Các nút này phát âm thanh trên thiết bị thật.</p>
+              <div id="songs"></div>
+            </details>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <details class="card technical">
+      <summary>Công cụ kỹ thuật · MQTT &amp; JSON</summary>
+      <div class="advanced-grid">
+        <section>
+          <h3>Gửi lệnh JSON</h3>
+          <p class="hint">Dành cho kiểm thử, chỉ tài khoản quản trị. Lệnh được gửi tới thiết bị đang chọn và chờ xác nhận như mọi lệnh khác.</p>
+          <label class="visually-hidden" for="cmd">Nội dung lệnh JSON</label>
+          <textarea id="cmd" rows="3" data-control data-perm="configure" disabled>{"ledG":1}</textarea>
+          <button id="send" data-control data-perm="configure" disabled>Gửi lệnh JSON</button>
+        </section>
+        <section>
+          <h3>Tin MQTT của thiết bị đang chọn</h3>
+          <ul id="raw"><li class="empty">Chưa có bản tin trong phiên xem này.</li></ul>
+        </section>
+      </div>
+    </details>
+
+    <footer class="footer">
+      <span>Nhà kính IoT · MQTT / ESP32</span>
+      <span>Chỉ báo thời gian dùng lúc ứng dụng nhận telemetry.</span>
+    </footer>
+  </main>
+</body>
+</html>

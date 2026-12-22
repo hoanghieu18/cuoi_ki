@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nhà kính IoT · Đăng nhập</title>
+  <link rel="stylesheet" href="/dashboard.css">
+</head>
+<body class="auth-page">
+  <main class="auth-layout">
+    <section class="auth-aside" aria-label="Thông tin hệ thống">
+      <div class="auth-brand">
+        <span class="auth-brand-mark" aria-hidden="true">N</span>
+        <span>
+          <strong>Nhà kính IoT</strong>
+          <small>CONTROL CENTER</small>
+        </span>
+      </div>
+      <div class="auth-copy">
+        <span class="auth-eyebrow">HỆ THỐNG THÔNG MINH / 01</span>
+        <h1>Trung tâm điều phối nhà kính</h1>
+        <p class="auth-lead">Theo dõi nhiệt độ, độ ẩm, máy bơm và hệ thống tự động hóa từ một trung tâm duy nhất.</p>
+      </div>
+
+      <div class="auth-visual" aria-hidden="true">
+        <span class="visual-sun"></span>
+        <span class="visual-house visual-house-back"></span>
+        <span class="visual-house visual-house-front"></span>
+        <span class="visual-line visual-line-a"></span>
+        <span class="visual-line visual-line-b"></span>
+        <span class="visual-ground"></span>
+      </div>
+
+      <p id="tls" class="auth-tls" role="status"></p>
+    </section>
+
+    <section class="card auth-card" aria-label="Xác thực tài khoản">
+      <div class="auth-tabs" role="tablist" aria-label="Chọn thao tác tài khoản">
+        <button type="button" id="tabLogin" class="auth-tab active" role="tab" aria-selected="true" aria-controls="f">Đăng nhập</button>
+        <button type="button" id="tabRegister" class="auth-tab" role="tab" aria-selected="false" aria-controls="registerForm">Đăng ký</button>
+      </div>
+
+      <form id="f" class="auth-form" role="tabpanel" aria-labelledby="tabLogin">
+        <div class="auth-form-head">
+          <h2>Đăng nhập hệ thống</h2>
+          <p>Nhập thông tin tài khoản để truy cập bảng điều khiển.</p>
+        </div>
+
+        <div class="field">
+          <label for="user">Tên tài khoản</label>
+          <input id="user" name="user" autocomplete="username" placeholder="vd: van-hanh" required>
+        </div>
+
+        <div class="field">
+          <label for="pass">Mật khẩu</label>
+          <div class="pass-wrap">
+            <input id="pass" name="pass" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required>
+            <button type="button" class="pass-toggle" data-toggle="pass" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+          </div>
+        </div>
+
+        <p id="msg" class="auth-feedback" role="alert" aria-live="polite"></p>
+        <button type="submit" id="loginSubmit" class="primary auth-submit">Vào bảng điều khiển</button>
+      </form>
+
+      <form id="registerForm" class="auth-form" role="tabpanel" aria-labelledby="tabRegister" hidden>
+        <div class="auth-form-head">
+          <h2>Tạo tài khoản mới</h2>
+          <p>Tài khoản tự đăng ký được cấp mặc định quyền <strong>Chỉ xem</strong>.</p>
+        </div>
+
+        <div class="field">
+          <label for="regUser">Tên tài khoản</label>
+          <input id="regUser" name="username" autocomplete="username" minlength="2" maxlength="32"
+            pattern="[a-z0-9_\-]{2,32}" placeholder="vd: nguyen_van_a"
+            title="Dùng chữ thường a-z, số, gạch ngang hoặc gạch dưới (2–32 ký tự)." required>
+          <small class="field-hint">2–32 ký tự: chữ thường a-z, số, <code>_</code> hoặc <code>-</code>.</small>
+        </div>
+
+        <div class="field">
+          <label for="regPass">Mật khẩu</label>
+          <div class="pass-wrap">
+            <input id="regPass" name="new-password" type="password" autocomplete="new-password"
+              minlength="10" maxlength="128" placeholder="Tối thiểu 10 ký tự" required>
+            <button type="button" class="pass-toggle" data-toggle="regPass" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+          </div>
+          <small class="field-hint">Độ dài từ 10 đến 128 ký tự.</small>
+        </div>
+
+        <div class="field">
+          <label for="regConfirm">Nhập lại mật khẩu</label>
+          <div class="pass-wrap">
+            <input id="regConfirm" name="confirm-password" type="password" autocomplete="new-password"
+              minlength="10" maxlength="128" placeholder="Nhập lại mật khẩu" required>
+            <button type="button" class="pass-toggle" data-toggle="regConfirm" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+          </div>
+        </div>
+
+        <p id="registerMsg" class="auth-feedback" role="status" aria-live="polite"></p>
+        <button type="submit" id="registerSubmit" class="primary auth-submit">Tạo tài khoản</button>
+      </form>
+    </section>
+  </main>
+
+  <script type="module">
+    const $ = (selector) => document.querySelector(selector);
+    const message = (element, text, error = false) => {
+      element.textContent = text;
+      element.classList.toggle('error', error);
+      element.classList.toggle('success', !error && !!text);
+    };
+
+    const switchTab = (mode) => {
+      const isLogin = mode === 'login';
+      $('#tabLogin').classList.toggle('active', isLogin);
+      $('#tabRegister').classList.toggle('active', !isLogin);
+      $('#tabLogin').setAttribute('aria-selected', String(isLogin));
+      $('#tabRegister').setAttribute('aria-selected', String(!isLogin));
+      $('#f').hidden = !isLogin;
+      $('#registerForm').hidden = isLogin;
+      (isLogin ? $('#user') : $('#regUser')).focus();
+    };
+
+    $('#tabLogin').addEventListener('click', () => switchTab('login'));
+    $('#tabRegister').addEventListener('click', () => switchTab('register'));
+
+    for (const btn of document.querySelectorAll('.pass-toggle')) {
+      btn.addEventListener('click', () => {
+        const input = $('#' + btn.dataset.toggle);
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Ẩn' : 'Hiện';
+      });
+    }
+
+    if (location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(location.hostname)) {
+      $('#tls').textContent = 'Cảnh báo: Kết nối HTTP chưa được mã hóa. Hãy truy cập qua địa chỉ HTTPS.';
+    }
+
+    $('#f').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message($('#msg'), '');
+      const btn = $('#loginSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Đang đăng nhập…';
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user: $('#user').value.trim(), pass: $('#pass').value }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          const text = result.err === 'sai tai khoan hoac mat khau' ? 'Sai tên tài khoản hoặc mật khẩu.'
+            : result.err?.startsWith('tam khoa') ? 'Đăng nhập sai nhiều lần, hãy thử lại sau một phút.'
+              : result.err || `Lỗi ${response.status}`;
+          throw new Error(text);
+        }
+        const next = new URLSearchParams(location.search).get('next');
+        location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+      } catch (error) {
+        message($('#msg'), error.message, true);
+        btn.disabled = false;
+        btn.textContent = 'Vào bảng điều khiển';
+      }
+    });
+
+    $('#registerForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const username = $('#regUser').value.trim();
+      const password = $('#regPass').value;
+      if (password !== $('#regConfirm').value) {
+        message($('#registerMsg'), 'Hai mật khẩu chưa trùng nhau.', true);
+        $('#regConfirm').focus();
+        return;
+      }
+      const btn = $('#registerSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Đang tạo tài khoản…';
+      message($('#registerMsg'), '');
+      try {
+        const response = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user: username, pass: password }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          const text = result.err === 'username_taken' ? 'Tên tài khoản này đã được sử dụng.'
+            : result.err === 'invalid_username' ? 'Tên tài khoản chỉ dùng a-z thường, số, _ hoặc - (2–32 ký tự).'
+              : result.err === 'invalid_password' ? 'Mật khẩu cần dài từ 10 đến 128 ký tự.'
+                : result.err === 'registration_rate_limited' ? 'Đã thử đăng ký quá nhiều lần. Hãy chờ 15 phút rồi thử lại.'
+                  : result.err || `Lỗi ${response.status}`;
+          throw new Error(text);
+        }
+        $('#registerForm').reset();
+        switchTab('login');
+        $('#user').value = result.user;
+        $('#pass').value = '';
+        message($('#msg'), `Tạo tài khoản "${result.user}" thành công (quyền chỉ xem). Hãy nhập mật khẩu để đăng nhập.`);
+        $('#pass').focus();
+      } catch (error) {
+        message($('#registerMsg'), error.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Tạo tài khoản';
+      }
+    });
+  </script>
+</body>
+</html>

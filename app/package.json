@@ -1,0 +1,17 @@
+{
+  "name": "nhakinh-app",
+  "version": "1.0.0",
+  "description": "App local cho nhà kính: nhận dữ liệu ESP32 qua MQTT, ghi CSV, giao diện web điều khiển",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "sim": "node --env-file=.env tools/sim_esp32.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "11.10.0",
+    "mqtt": "^5.10.1",
+    "three": "^0.170.0"
+  }
+}

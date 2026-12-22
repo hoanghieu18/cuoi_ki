@@ -1,0 +1,4 @@
+basicConstraints=CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:192.168.1.5,IP:192.168.1.5,DNS:localhost,IP:127.0.0.1
